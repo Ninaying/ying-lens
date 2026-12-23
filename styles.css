@@ -327,6 +327,16 @@ input[type="text"], input[type="search"], input[type="number"], select, textarea
 }
 .grand { font-size: 18px; padding-top: 6px; border-top: 1px dashed var(--line); }
 
+.price-note {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: -4px 0 12px;
+  color: #6b5a45;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
 .btn {
   border: 0;
   border-radius: 12px;
@@ -381,7 +391,8 @@ input[type="text"], input[type="search"], input[type="number"], select, textarea
   gap: 2px;
 }
 .lookup-summary span { color: var(--muted); font-size: 12px; }
-.lookup-summary div:last-child { grid-column: 1 / -1; }
+.lookup-summary .lookup-grand { grid-column: 1 / -1; }
+.lookup-summary .price-note { margin: 2px 0 0; }
 
 .lookup-item { display: grid; gap: 4px; }
 .lookup-item strong { font-size: 15px; }
