@@ -30,7 +30,7 @@
 
 ## 2. 把網址貼進 `config.js`
 
-打開倉庫根目錄的 `config.js`，把網址貼進引號內：
+目前倉庫裡的 `config.js` 已填入這次部署的網址。若之後重新部署且網址改變，打開根目錄的 `config.js`，把新網址貼進引號內：
 
 ```js
 window.YING_LENS_CONFIG = {
@@ -41,6 +41,8 @@ window.YING_LENS_CONFIG = {
 存檔並提交到 `main`。GitHub Pages 更新後，下單與查詢就會連上試算表。
 
 `APPS_SCRIPT_URL` 若留空，網站會用預覽模式：看得到 2026-12 DM 圖與價目，但訂單不會寫入試算表。
+
+若你更新了 `apps-script/Code.gs`，請再部署一次新版本，前台才會用到後端修正。
 
 ---
 

@@ -433,6 +433,10 @@ function formatDateOnly_(value) {
   if (Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value.getTime())) {
     return Utilities.formatDate(value, TZ, 'yyyy-MM-dd');
   }
+  if (typeof value === 'number' && isFinite(value) && value > 20000 && value < 80000) {
+    var ms = Date.UTC(1899, 11, 30) + Math.round(value) * 86400000;
+    return Utilities.formatDate(new Date(ms), 'UTC', 'yyyy-MM-dd');
+  }
   return String(value || '').trim();
 }
 

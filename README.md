@@ -11,7 +11,7 @@
 ## 你現在可以先看什麼
 
 1. 把這個分支合併進 `main` 之後，到 GitHub 開啟 Pages：`Settings → Pages → Branch: main / root`。
-2. 打開網站時若 `config.js` 裡的 `APPS_SCRIPT_URL` 還是空白，會進入預覽模式，仍可看到 2026-12 的真實 DM 圖與價目。
+2. `config.js` 已填入目前的 Apps Script 網址；合併並開啟 Pages 後，下單與查詢會連上試算表。若網址被清空，網站會回到預覽模式。
 3. 指定期別：`?p=2026-12`。沒有 `?p=` 時，會開啟最新一筆「開放中」的期數。
 
 ## 隱私

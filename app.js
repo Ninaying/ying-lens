@@ -24,6 +24,24 @@
     return "$" + v.toLocaleString("zh-TW");
   }
 
+  function formatCutoff(value) {
+    var raw = String(value == null ? "" : value).trim();
+    if (!raw) return "—";
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) return raw.slice(0, 10);
+    if (/^\d+(\.\d+)?$/.test(raw)) {
+      var serial = Number(raw);
+      if (serial > 20000 && serial < 80000) {
+        var utc = Date.UTC(1899, 11, 30) + Math.round(serial) * 86400000;
+        var d = new Date(utc);
+        var y = d.getUTCFullYear();
+        var m = String(d.getUTCMonth() + 1).padStart(2, "0");
+        var day = String(d.getUTCDate()).padStart(2, "0");
+        return y + "-" + m + "-" + day;
+      }
+    }
+    return raw;
+  }
+
   function formatTaipei(date) {
     try {
       return new Intl.DateTimeFormat("sv-SE", {
@@ -183,7 +201,7 @@
     els.periodCode.textContent = p.periodCode || "—";
     els.periodStatus.textContent = p.status || "—";
     els.periodStatus.setAttribute("data-status", p.status || "");
-    els.periodCutoff.textContent = "截止日：" + (p.cutoff || "—");
+    els.periodCutoff.textContent = "截止日：" + formatCutoff(p.cutoff);
     if (p.promo) {
       els.periodPromo.textContent = p.promo;
       show(els.periodPromo, true);
