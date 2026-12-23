@@ -236,11 +236,11 @@
         img.alt = "DM 第 " + (idx + 1) + " 頁";
         img.loading = idx === 0 ? "eager" : "lazy";
         img.dataset.page = String(idx + 1);
-        img.addEventListener("click", function () { openZoom(src, idx + 1); });
         img.addEventListener("load", updatePageIndicator);
         els.dmPages.appendChild(img);
       });
       updatePageIndicator();
+      setDmZoom(1);
       return;
     }
 
@@ -734,38 +734,151 @@
         document.querySelectorAll(".combo-list").forEach(function (list) { show(list, false); });
       }
     });
-    setupPinch(els.dmScroll);
-    setupPinch(els.zoomStage);
+    els.dmZoomOut.addEventListener("click", function () {
+      setDmZoom(dmZoom.scale - 0.25);
+    });
+    els.dmZoomIn.addEventListener("click", function () {
+      setDmZoom(dmZoom.scale + 0.25);
+    });
+    els.dmZoomReset.addEventListener("click", function () {
+      setDmZoom(1);
+    });
+    setupDmGestures();
+    setupOverlayPinch();
+    updateDmZoomUi();
   }
 
-  function setupPinch(stage) {
-    var startDist = 0;
-    var startScale = 1;
-    var scale = 1;
-    function dist(t) {
-      var dx = t[0].clientX - t[1].clientX;
-      var dy = t[0].clientY - t[1].clientY;
-      return Math.sqrt(dx * dx + dy * dy);
-    }
-    stage.addEventListener("touchstart", function (ev) {
+  var dmZoom = { scale: 1, min: 1, max: 3.5 };
+  var dmGesture = {
+    pinch: null,
+    lastTapAt: 0,
+    lastTapX: 0,
+    lastTapY: 0,
+    tapTimer: 0,
+    moved: false,
+    suppressClickUntil: 0
+  };
+
+  function clampDmZoom(value) {
+    return Math.min(dmZoom.max, Math.max(dmZoom.min, value));
+  }
+
+  function updateDmZoomUi() {
+    var pct = Math.round(dmZoom.scale * 100) + "%";
+    if (els.dmZoomLabel) els.dmZoomLabel.textContent = pct;
+    if (els.dmZoomOut) els.dmZoomOut.disabled = dmZoom.scale <= dmZoom.min + 0.001;
+    if (els.dmZoomIn) els.dmZoomIn.disabled = dmZoom.scale >= dmZoom.max - 0.001;
+  }
+
+  function setDmZoom(nextScale, focalClient) {
+    var scroller = els.dmScroll;
+    if (!scroller || !els.dmPages) return;
+    var prev = dmZoom.scale || 1;
+    var scale = clampDmZoom(nextScale);
+    var rect = scroller.getBoundingClientRect();
+    var fx = focalClient ? (focalClient.x - rect.left) : rect.width / 2;
+    var fy = focalClient ? (focalClient.y - rect.top) : rect.height / 2;
+    var contentX = scroller.scrollLeft + fx;
+    var contentY = scroller.scrollTop + fy;
+    dmZoom.scale = scale;
+    els.dmPages.style.width = (scale * 100) + "%";
+    var ratio = prev ? scale / prev : 1;
+    scroller.scrollLeft = Math.max(0, contentX * ratio - fx);
+    scroller.scrollTop = Math.max(0, contentY * ratio - fy);
+    if (scale <= 1.001) scroller.scrollLeft = 0;
+    updateDmZoomUi();
+  }
+
+  function touchDistance(touches) {
+    var dx = touches[0].clientX - touches[1].clientX;
+    var dy = touches[0].clientY - touches[1].clientY;
+    return Math.sqrt(dx * dx + dy * dy);
+  }
+
+  function touchMidpoint(touches) {
+    return {
+      x: (touches[0].clientX + touches[1].clientX) / 2,
+      y: (touches[0].clientY + touches[1].clientY) / 2
+    };
+  }
+
+  function setupDmGestures() {
+    var scroller = els.dmScroll;
+    scroller.addEventListener("touchstart", function (ev) {
+      dmGesture.moved = false;
       if (ev.touches.length === 2) {
-        startDist = dist(ev.touches);
-        startScale = scale;
-      }
-    }, { passive: true });
-    stage.addEventListener("touchmove", function (ev) {
-      if (ev.touches.length === 2 && startDist) {
-        ev.preventDefault();
-        scale = Math.min(3, Math.max(1, startScale * (dist(ev.touches) / startDist)));
-        var target = stage.querySelector("img") || stage;
-        if (stage.id === "zoom-stage") {
-          els.zoomImage.style.width = (scale * 100) + "%";
-        } else {
-          els.dmPages.style.width = (scale * 100) + "%";
+        if (dmGesture.tapTimer) {
+          clearTimeout(dmGesture.tapTimer);
+          dmGesture.tapTimer = 0;
         }
+        dmGesture.pinch = {
+          dist: touchDistance(ev.touches),
+          scale: dmZoom.scale
+        };
+        dmGesture.suppressClickUntil = Date.now() + 400;
       }
     }, { passive: false });
-    stage.addEventListener("touchend", function () { startDist = 0; }, { passive: true });
+
+    scroller.addEventListener("touchmove", function (ev) {
+      if (ev.touches.length === 1) dmGesture.moved = true;
+      if (ev.touches.length === 2 && dmGesture.pinch && dmGesture.pinch.dist) {
+        ev.preventDefault();
+        var next = dmGesture.pinch.scale * (touchDistance(ev.touches) / dmGesture.pinch.dist);
+        setDmZoom(next, touchMidpoint(ev.touches));
+      }
+    }, { passive: false });
+
+    scroller.addEventListener("touchend", function (ev) {
+      if (ev.touches.length < 2) dmGesture.pinch = null;
+      if (ev.touches.length !== 0 || dmGesture.moved) return;
+      if (Date.now() < dmGesture.suppressClickUntil && ev.changedTouches.length !== 1) return;
+      var touch = ev.changedTouches[0];
+      if (!touch) return;
+      var now = Date.now();
+      var dx = touch.clientX - dmGesture.lastTapX;
+      var dy = touch.clientY - dmGesture.lastTapY;
+      var isDouble = now - dmGesture.lastTapAt < 280 && (dx * dx + dy * dy) < 625;
+      if (isDouble) {
+        if (dmGesture.tapTimer) {
+          clearTimeout(dmGesture.tapTimer);
+          dmGesture.tapTimer = 0;
+        }
+        dmGesture.lastTapAt = 0;
+        dmGesture.suppressClickUntil = now + 400;
+        setDmZoom(dmZoom.scale > 1.05 ? 1 : 2, { x: touch.clientX, y: touch.clientY });
+        return;
+      }
+      dmGesture.lastTapAt = now;
+      dmGesture.lastTapX = touch.clientX;
+      dmGesture.lastTapY = touch.clientY;
+    }, { passive: true });
+
+    scroller.addEventListener("dblclick", function (ev) {
+      ev.preventDefault();
+      dmGesture.suppressClickUntil = Date.now() + 400;
+      setDmZoom(dmZoom.scale > 1.05 ? 1 : 2, { x: ev.clientX, y: ev.clientY });
+    });
+  }
+
+  function setupOverlayPinch() {
+    var stage = els.zoomStage;
+    var pinch = null;
+    var scale = 1;
+    stage.addEventListener("touchstart", function (ev) {
+      if (ev.touches.length === 2) {
+        pinch = { dist: touchDistance(ev.touches), scale: scale };
+      }
+    }, { passive: false });
+    stage.addEventListener("touchmove", function (ev) {
+      if (ev.touches.length === 2 && pinch && pinch.dist) {
+        ev.preventDefault();
+        scale = Math.min(3.5, Math.max(1, pinch.scale * (touchDistance(ev.touches) / pinch.dist)));
+        els.zoomImage.style.width = (scale * 100) + "%";
+      }
+    }, { passive: false });
+    stage.addEventListener("touchend", function (ev) {
+      if (ev.touches.length < 2) pinch = null;
+    }, { passive: true });
   }
 
   function cacheEls() {
@@ -788,6 +901,10 @@
     els.dmPdfLink = $("dm-pdf-link");
     els.dmIndicator = $("dm-page-indicator");
     els.dmToggle = $("dm-toggle");
+    els.dmZoomOut = $("dm-zoom-out");
+    els.dmZoomIn = $("dm-zoom-in");
+    els.dmZoomReset = $("dm-zoom-reset");
+    els.dmZoomLabel = $("dm-zoom-label");
     els.orderForm = $("order-form");
     els.nickname = $("nickname");
     els.orderRows = $("order-rows");
