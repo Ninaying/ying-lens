@@ -289,6 +289,7 @@
       code: "",
       item: null,
       power: "0",
+      colorOrAstigmatism: "",
       qty: 1
     };
     fillPowerSelect(node.querySelector(".power-select"));
@@ -325,6 +326,10 @@
     });
     input.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape") show(list, false);
+    });
+    var colorInput = el.querySelector(".color-input");
+    colorInput.addEventListener("input", function () {
+      row.colorOrAstigmatism = colorInput.value.trim();
     });
 
     powerSelect.addEventListener("change", function () {
@@ -415,9 +420,17 @@
     }
     var isCare = item.category === "保養品";
     var powerField = row.el.querySelector(".power-field");
+    var colorField = row.el.querySelector(".color-field");
+    var colorInput = row.el.querySelector(".color-input");
     show(powerField, !isCare);
-    if (isCare) row.power = "";
-    else if (!row.power) row.power = "0";
+    show(colorField, !isCare);
+    if (isCare) {
+      row.power = "";
+      row.colorOrAstigmatism = "";
+      if (colorInput) colorInput.value = "";
+    } else if (!row.power) {
+      row.power = "0";
+    }
     updateTotals();
   }
 
@@ -451,15 +464,18 @@
     state.rows.forEach(function (row, idx) {
       if (!row.item) throw new Error("第 " + (idx + 1) + " 列尚未選擇品項。");
       var power = "";
+      var colorOrAstigmatism = "";
       if (row.item.category !== "保養品") {
         var select = row.el.querySelector(".power-select");
         var custom = row.el.querySelector(".power-custom");
         power = select.value === "__custom__" ? custom.value.trim() : select.value;
         if (!power) throw new Error("第 " + (idx + 1) + " 列請選擇或填寫度數。");
+        colorOrAstigmatism = row.el.querySelector(".color-input").value.trim();
       }
       items.push({
         code: row.item.code,
         power: power,
+        colorOrAstigmatism: colorOrAstigmatism,
         qty: clampQty(row.qty)
       });
     });
@@ -492,6 +508,7 @@
         code: cat.code,
         name: cat.name,
         power: item.power || "",
+        colorOrAstigmatism: item.colorOrAstigmatism || "",
         qty: item.qty,
         unitPrice: cat.price,
         subtotal: cat.price * item.qty,
@@ -530,6 +547,7 @@
     ev.preventDefault();
     if (state.submitting) return;
     setFormMsg("");
+    show(els.submitConfirm, false);
     var payload;
     try { payload = collectOrder(); }
     catch (err) { setFormMsg(err.message, "error"); return; }
@@ -542,6 +560,7 @@
     job.then(function (res) {
       if (!res || !res.ok) throw new Error((res && res.error) || "送出失敗，請稍後再試。");
       setFormMsg((res.message || "訂單已送出。") + (res.orderId ? " 訂單編號：" + res.orderId : ""), "ok");
+      renderSubmitConfirm(payload, res);
       els.friendNote.value = "";
       state.rows.forEach(function (row) { row.el.remove(); });
       state.rows = [];
@@ -553,6 +572,48 @@
       els.submitBtn.disabled = !(state.period && state.period.status === "開放中");
       els.submitBtn.textContent = "送出訂單";
     });
+  }
+
+  function colorText(line) {
+    return String((line && (line.colorOrAstigmatism || line.color)) || "").trim();
+  }
+
+  function renderSubmitConfirm(payload, res) {
+    var box = els.submitConfirm;
+    box.innerHTML = "";
+    var title = document.createElement("h3");
+    title.textContent = "本次送出明細";
+    box.appendChild(title);
+    (payload.items || []).forEach(function (item) {
+      var cat = state.catalogByCode[item.code] || {};
+      var article = document.createElement("article");
+      article.className = "lookup-item";
+      var strong = document.createElement("strong");
+      strong.textContent = (item.code || "") + "｜" + (cat.name || "");
+      article.appendChild(strong);
+      var meta = document.createElement("span");
+      var bits = ["類別：" + (cat.category || "—")];
+      if (item.power) bits.push("度數：" + item.power);
+      meta.textContent = bits.join("　");
+      article.appendChild(meta);
+      var color = colorText(item);
+      if (color) {
+        var colorLine = document.createElement("span");
+        colorLine.textContent = "彩拋色號／散光度數：" + color;
+        article.appendChild(colorLine);
+      }
+      var qty = document.createElement("span");
+      qty.textContent = "數量：" + item.qty + "　單價：" + money(cat.price) + "　小計：" + money((Number(cat.price) || 0) * item.qty);
+      article.appendChild(qty);
+      box.appendChild(article);
+    });
+    if (res && res.orderId) {
+      var idLine = document.createElement("p");
+      idLine.className = "lookup-empty";
+      idLine.textContent = "訂單編號：" + res.orderId;
+      box.appendChild(idLine);
+    }
+    show(box, true);
   }
 
   function renderLookup(data) {
@@ -584,12 +645,19 @@
     data.orders.forEach(function (line) {
       var item = document.createElement("article");
       item.className = "lookup-item";
-      item.innerHTML = "<strong></strong><span></span><span></span><span></span>";
+      item.innerHTML = "<strong></strong><span class='lookup-meta'></span><span class='lookup-color' hidden></span><span class='lookup-qty'></span><span class='lookup-time'></span>";
       item.querySelector("strong").textContent = (line.code || "") + "｜" + (line.name || "");
-      var spans = item.querySelectorAll("span");
-      spans[0].textContent = "類別：" + (line.category || "—") + (line.power ? "　度數：" + line.power : "");
-      spans[1].textContent = "數量：" + line.qty + "　單價：" + money(line.unitPrice) + "　小計：" + money(line.subtotal);
-      spans[2].textContent = "下單時間：" + (line.orderedAt || "—") + "　取貨：" + (line.received || "未收貨");
+      var meta = "類別：" + (line.category || "—");
+      if (line.power) meta += "　度數：" + line.power;
+      item.querySelector(".lookup-meta").textContent = meta;
+      var color = colorText(line);
+      var colorEl = item.querySelector(".lookup-color");
+      if (color) {
+        colorEl.hidden = false;
+        colorEl.textContent = "彩拋色號／散光度數：" + color;
+      }
+      item.querySelector(".lookup-qty").textContent = "數量：" + line.qty + "　單價：" + money(line.unitPrice) + "　小計：" + money(line.subtotal);
+      item.querySelector(".lookup-time").textContent = "下單時間：" + (line.orderedAt || "—") + "　取貨：" + (line.received || "未收貨");
       box.appendChild(item);
     });
   }
@@ -729,6 +797,7 @@
     els.sumAll = $("sum-all");
     els.submitBtn = $("submit-btn");
     els.formMsg = $("form-msg");
+    els.submitConfirm = $("submit-confirm");
     els.lookupForm = $("lookup-form");
     els.lookupNickname = $("lookup-nickname");
     els.lookupResult = $("lookup-result");
