@@ -632,7 +632,8 @@
       "<div><span>取貨狀態</span><strong></strong></div>" +
       "<div><span>隱眼小計</span><strong></strong></div>" +
       "<div><span>保養品小計</span><strong></strong></div>" +
-      "<div><span>合計</span><strong></strong></div>";
+      "<div class=\"lookup-grand\"><span>合計</span><strong></strong></div>" +
+      "<p class=\"price-note\">※ 實際多少錢 Nina 會另外說</p>";
     var strongs = summary.querySelectorAll("strong");
     strongs[0].textContent = data.nickname;
     strongs[1].textContent = data.paymentStatus || "未付款";
