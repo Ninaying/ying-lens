@@ -227,6 +227,10 @@ input[type="text"], input[type="search"], input[type="number"], select, textarea
   margin: 4px 0 10px;
 }
 
+#add-row {
+  margin: 0 0 12px;
+}
+
 .rows-head h2 { margin: 0; font-size: 16px; }
 
 .order-row {
@@ -435,6 +439,7 @@ body.dm-expanded .dm-pane {
   }
   .dm-pane { border-bottom: 0; border-right: 1px solid var(--line); }
   .form-pane { padding: 18px 20px 24px; }
+  #add-row { margin-bottom: 14px; }
   .panel-lookup { max-width: 860px; margin: 0 auto; width: 100%; }
   body.dm-expanded .dm-pane { width: 100%; }
 }
