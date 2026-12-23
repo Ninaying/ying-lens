@@ -430,9 +430,18 @@ input[type="text"], input[type="search"], input[type="number"], select, textarea
 .lookup-item strong { font-size: 15px; }
 .lookup-item span { word-break: break-word; }
 
+body.dm-expanded {
+  overflow: hidden;
+}
+body.dm-expanded .app,
+body.dm-expanded .panel-order,
+body.dm-expanded .workspace {
+  overflow: visible;
+}
 body.dm-expanded .topbar,
 body.dm-expanded .form-pane,
 body.dm-expanded .banner,
+body.dm-expanded .page-error,
 body.dm-expanded .tabs,
 body.dm-expanded .panel-lookup {
   display: none;
@@ -440,8 +449,12 @@ body.dm-expanded .panel-lookup {
 body.dm-expanded .dm-pane {
   position: fixed;
   inset: 0;
+  width: 100%;
   height: 100dvh;
-  z-index: 20;
+  max-height: none;
+  flex: none;
+  z-index: 30;
+  border: 0;
 }
 
 .zoom-layer {
@@ -486,5 +499,8 @@ body.dm-expanded .dm-pane {
   .form-pane { padding: 18px 20px 24px; }
   #add-row { margin-bottom: 14px; }
   .panel-lookup { max-width: 860px; margin: 0 auto; width: 100%; }
-  body.dm-expanded .dm-pane { width: 100%; }
+  body.dm-expanded .dm-pane {
+    width: 100%;
+    max-height: none;
+  }
 }

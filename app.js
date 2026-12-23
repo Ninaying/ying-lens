@@ -714,6 +714,12 @@
     show(els.panelLookup, !order);
   }
 
+  function setDmExpanded(expanded) {
+    document.body.classList.toggle("dm-expanded", !!expanded);
+    els.dmToggle.textContent = expanded ? "收合 DM" : "展開 DM";
+    document.body.style.overflow = expanded ? "hidden" : "";
+  }
+
   function bindUi() {
     els.tabOrder.addEventListener("click", function () { switchTab("order"); });
     els.tabLookup.addEventListener("click", function () { switchTab("lookup"); });
@@ -721,8 +727,12 @@
     els.orderForm.addEventListener("submit", submitOrder);
     els.lookupForm.addEventListener("submit", lookupOrders);
     els.dmToggle.addEventListener("click", function () {
-      var expanded = document.body.classList.toggle("dm-expanded");
-      els.dmToggle.textContent = expanded ? "收合 DM" : "展開 DM";
+      setDmExpanded(!document.body.classList.contains("dm-expanded"));
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && document.body.classList.contains("dm-expanded")) {
+        setDmExpanded(false);
+      }
     });
     els.dmScroll.addEventListener("scroll", updatePageIndicator, { passive: true });
     els.zoomClose.addEventListener("click", closeZoom);
