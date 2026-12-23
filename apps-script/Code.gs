@@ -71,24 +71,31 @@ function exportVendorExcel() {
 
   SpreadsheetApp.flush();
   var lastRow = Math.max(vendor.getLastRow(), 3);
-  var values = vendor.getRange(3, 1, lastRow - 2, 4).getValues();
-  var rows = [['代號', '款式', '度數', '總數量']];
+  var values = vendor.getRange(3, 1, lastRow - 2, 5).getValues();
+  var rows = [['代號', '款式', '彩拋色號／散光度數', '度數', '總數量']];
   for (var i = 1; i < values.length; i++) {
     var code = String(values[i][0] || '').trim();
     var name = String(values[i][1] || '').trim();
-    var power = values[i][2];
-    var qty = values[i][3];
+    var color = values[i][2];
+    var power = values[i][3];
+    var qty = values[i][4];
     if (!code && !name) continue;
     if (code === '該期尚無訂單' || name === '該期尚無訂單') continue;
-    rows.push([code, name, power === '' || power === null ? '' : String(power), qty === '' || qty === null ? 0 : qty]);
+    rows.push([
+      code,
+      name,
+      color === '' || color === null ? '' : String(color),
+      power === '' || power === null ? '' : String(power),
+      qty === '' || qty === null ? 0 : qty
+    ]);
   }
 
   var tmp = SpreadsheetApp.create('廠商版彙總_' + period + '_暫存');
   var tmpSheet = tmp.getSheets()[0];
   tmpSheet.setName('廠商版彙總');
-  tmpSheet.getRange(1, 1, rows.length, 4).setValues(rows);
-  tmpSheet.getRange(1, 1, 1, 4).setFontWeight('bold');
-  tmpSheet.autoResizeColumns(1, 4);
+  tmpSheet.getRange(1, 1, rows.length, 5).setValues(rows);
+  tmpSheet.getRange(1, 1, 1, 5).setFontWeight('bold');
+  tmpSheet.autoResizeColumns(1, 5);
   SpreadsheetApp.flush();
 
   var exportUrl = 'https://docs.google.com/spreadsheets/d/' + tmp.getId() + '/export?format=xlsx';
@@ -103,7 +110,7 @@ function exportVendorExcel() {
   var html = HtmlService.createHtmlOutput(
     '<div style="font-family:sans-serif;line-height:1.6;padding:8px 4px;">' +
       '<p>已匯出 <strong>' + escapeHtml_(period) + '</strong> 廠商版 Excel。</p>' +
-      '<p>檔案只含代號、款式、度數、總數量，不含任何買家姓名。</p>' +
+      '<p>檔案只含代號、款式、彩拋色號／散光度數、度數、總數量，不含任何買家姓名。</p>' +
       '<p><a href="' + file.getUrl() + '" target="_blank">在雲端硬碟開啟</a></p>' +
       '<p><a href="https://drive.google.com/uc?export=download&id=' + file.getId() + '" target="_blank">下載 .xlsx</a></p>' +
     '</div>'
@@ -152,17 +159,17 @@ function lookupOrders_(periodCode, nickname) {
   var receivedCount = 0;
 
   if (lastRow >= 2) {
-    var values = orderSheet.getRange(2, 1, lastRow - 1, 14).getValues();
+    var values = orderSheet.getRange(2, 1, lastRow - 1, 15).getValues();
     for (var i = 0; i < values.length; i++) {
       var row = values[i];
       if (periodKey_(row[2]) !== period) continue;
       if (String(row[3] || '').trim() !== nick) continue;
       var category = String(row[4] || '').trim();
-      var qty = Number(row[8]) || 0;
-      var price = Number(row[9]) || 0;
-      var subtotal = Number(row[10]);
+      var qty = Number(row[9]) || 0;
+      var price = Number(row[10]) || 0;
+      var subtotal = Number(row[11]);
       if (!isFinite(subtotal)) subtotal = qty * price;
-      var received = String(row[13] || '').trim() || '未收貨';
+      var received = formatReceived_(row[14]);
       if (received === '已收貨') receivedCount++;
       if (category === '保養品') care += subtotal;
       else lens += subtotal;
@@ -173,11 +180,12 @@ function lookupOrders_(periodCode, nickname) {
         category: category,
         code: String(row[5] || ''),
         name: String(row[6] || ''),
-        power: String(row[7] || ''),
+        colorOrAstigmatism: String(row[7] || '').trim(),
+        power: String(row[8] || ''),
         qty: qty,
         unitPrice: price,
         subtotal: subtotal,
-        note: String(row[11] || ''),
+        note: String(row[12] || ''),
         received: received
       });
     }
@@ -229,15 +237,21 @@ function placeOrder_(body) {
     var code = String(items[i].code || '').trim();
     var qty = parseInt(items[i].qty, 10);
     var power = String(items[i].power || '').trim();
+    var colorOrAstigmatism = String(items[i].colorOrAstigmatism || '').trim();
     var product = catalog[code];
     if (!product) throw new Error('找不到代號「' + code + '」。');
     if (!qty || qty < 1 || qty > 99) throw new Error('「' + code + '」數量不正確。');
     if (product.category !== '保養品' && !power) throw new Error('「' + code + '」請填寫度數。');
-    if (product.category === '保養品') power = '';
+    if (product.category === '保養品') {
+      power = '';
+      colorOrAstigmatism = '';
+    }
+    if (colorOrAstigmatism.length > 80) throw new Error('「' + code + '」彩拋色號／散光度數過長。');
     normalized.push({
       category: product.category,
       code: product.code,
       name: product.name,
+      colorOrAstigmatism: colorOrAstigmatism,
       power: power,
       qty: qty,
       price: product.price
@@ -252,7 +266,7 @@ function placeOrder_(body) {
   for (var j = 0; j < normalized.length; j++) {
     var r = startRow + j;
     var item = normalized[j];
-    orderSheet.getRange(r, 1, 1, 10).setValues([[
+    orderSheet.getRange(r, 1, 1, 11).setValues([[
       orderId,
       orderedAt,
       periodCode,
@@ -260,15 +274,16 @@ function placeOrder_(body) {
       item.category,
       item.code,
       item.name,
+      item.colorOrAstigmatism,
       item.power,
       item.qty,
       item.price
     ]]);
     orderSheet.getRange(r, 3).setNumberFormat('@').setValue(periodCode);
-    orderSheet.getRange(r, 11).setFormula('=IF(I' + r + '="","",I' + r + '*J' + r + ')');
-    orderSheet.getRange(r, 12).setValue(note);
-    orderSheet.getRange(r, 13).setValue('');
+    orderSheet.getRange(r, 12).setFormula('=IF(J' + r + '="","",J' + r + '*K' + r + ')');
+    orderSheet.getRange(r, 13).setValue(note);
     orderSheet.getRange(r, 14).setValue('');
+    orderSheet.getRange(r, 15).setValue(false);
   }
 
   ensureCheckoutRow_(ss, periodCode, nickname);
@@ -292,10 +307,10 @@ function ensureCheckoutRow_(ss, periodCode, nickname) {
   sheet.getRange(r, 1).setNumberFormat('@').setValue(periodCode);
   sheet.getRange(r, 2).setValue(nickname);
   sheet.getRange(r, 3).setFormula(
-    '=SUMIFS(\'' + SHEET_ORDER + '\'!K:K,\'' + SHEET_ORDER + '\'!C:C,A' + r + ',\'' + SHEET_ORDER + '\'!D:D,B' + r + ',\'' + SHEET_ORDER + '\'!E:E,"隱眼")'
+    '=SUMIFS(\'' + SHEET_ORDER + '\'!$L:$L,\'' + SHEET_ORDER + '\'!C:C,A' + r + ',\'' + SHEET_ORDER + '\'!D:D,B' + r + ',\'' + SHEET_ORDER + '\'!E:E,"隱眼")'
   );
   sheet.getRange(r, 4).setFormula(
-    '=SUMIFS(\'' + SHEET_ORDER + '\'!K:K,\'' + SHEET_ORDER + '\'!C:C,A' + r + ',\'' + SHEET_ORDER + '\'!D:D,B' + r + ',\'' + SHEET_ORDER + '\'!E:E,"保養品")'
+    '=SUMIFS(\'' + SHEET_ORDER + '\'!$L:$L,\'' + SHEET_ORDER + '\'!C:C,A' + r + ',\'' + SHEET_ORDER + '\'!D:D,B' + r + ',\'' + SHEET_ORDER + '\'!E:E,"保養品")'
   );
   sheet.getRange(r, 5).setValue(1);
   sheet.getRange(r, 6).setFormula('=IF(B' + r + '="","",ROUND((C' + r + '+D' + r + ')*IF(E' + r + '="",1,E' + r + '),0))');
@@ -445,6 +460,14 @@ function formatDateTime_(value) {
     return Utilities.formatDate(value, TZ, 'yyyy-MM-dd HH:mm:ss');
   }
   return String(value || '').trim();
+}
+
+function formatReceived_(value) {
+  if (value === true) return '已收貨';
+  var s = String(value == null ? '' : value).trim();
+  if (!s || s.toUpperCase() === 'FALSE' || s === '未收貨') return '未收貨';
+  if (s.toUpperCase() === 'TRUE' || s === '已收貨') return '已收貨';
+  return s;
 }
 
 function driveEmbedUrl_(url) {
