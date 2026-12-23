@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="googlebot" content="noindex, nofollow">
+  <meta name="format-detection" content="telephone=no">
+  <title>隱形眼鏡團購</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar">
+      <div class="topbar-main">
+        <p class="eyebrow">隱形眼鏡團購</p>
+        <h1 id="period-title">載入中…</h1>
+        <p class="meta-line">
+          <span id="period-code" class="chip">—</span>
+          <span id="period-status" class="chip chip-status">—</span>
+          <span id="period-cutoff" class="cutoff">截止日：—</span>
+        </p>
+        <p id="period-promo" class="promo" hidden></p>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="功能切換">
+        <button type="button" class="tab is-active" id="tab-order" role="tab" aria-selected="true" aria-controls="panel-order">我要下單</button>
+        <button type="button" class="tab" id="tab-lookup" role="tab" aria-selected="false" aria-controls="panel-lookup">查詢我的訂單</button>
+      </nav>
+    </header>
+
+    <p id="banner" class="banner" hidden></p>
+    <p id="page-error" class="page-error" hidden></p>
+
+    <section id="panel-order" class="panel panel-order" role="tabpanel" aria-labelledby="tab-order">
+      <div class="workspace" id="workspace">
+        <section class="dm-pane" id="dm-pane" aria-label="本期 DM">
+          <div class="dm-toolbar">
+            <div class="dm-toolbar-left">
+              <strong>本期 DM</strong>
+              <span id="dm-page-indicator" class="dm-page-indicator">第 1 / 1 頁</span>
+            </div>
+            <div class="dm-toolbar-right">
+              <a id="dm-pdf-link" class="text-link" href="#" target="_blank" rel="noopener noreferrer" hidden>開啟原檔 PDF</a>
+              <button type="button" class="btn btn-ghost" id="dm-toggle">展開 DM</button>
+            </div>
+          </div>
+          <div class="dm-scroll" id="dm-scroll">
+            <div id="dm-pages" class="dm-pages"></div>
+            <div id="dm-fallback" class="dm-fallback" hidden>
+              <iframe id="dm-iframe" title="本期 DM PDF" loading="lazy"></iframe>
+            </div>
+            <p id="dm-empty" class="dm-empty" hidden>本期尚未提供 DM。</p>
+          </div>
+          <p class="dm-hint">上下滑動看各頁，點一下可放大，雙指可縮放。</p>
+        </section>
+
+        <section class="form-pane" id="form-pane" aria-label="訂購表單">
+          <form id="order-form" novalidate>
+            <label class="field">
+              <span>暱稱</span>
+              <input id="nickname" name="nickname" type="text" maxlength="40" autocomplete="nickname" placeholder="請輸入你在群組裡的暱稱" required>
+            </label>
+
+            <div class="rows-head">
+              <h2>訂購品項</h2>
+              <button type="button" class="btn btn-secondary" id="add-row">＋ 新增一列</button>
+            </div>
+            <div id="order-rows" class="order-rows"></div>
+
+            <label class="field">
+              <span>備註（選填）</span>
+              <textarea id="friend-note" name="note" rows="2" maxlength="200" placeholder="例如：希望某日取貨、需要紙盒…"></textarea>
+            </label>
+
+            <div class="totals">
+              <div><span>隱眼小計</span><strong id="sum-lens">$0</strong></div>
+              <div><span>保養品小計</span><strong id="sum-care">$0</strong></div>
+              <div class="grand"><span>合計</span><strong id="sum-all">$0</strong></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" id="submit-btn">送出訂單</button>
+            <p id="form-msg" class="form-msg" hidden></p>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <section id="panel-lookup" class="panel panel-lookup" role="tabpanel" aria-labelledby="tab-lookup" hidden>
+      <form id="lookup-form" class="lookup-form" novalidate>
+        <label class="field">
+          <span>暱稱</span>
+          <input id="lookup-nickname" type="text" maxlength="40" placeholder="輸入下單時使用的暱稱" required>
+        </label>
+        <button type="submit" class="btn btn-primary">查詢</button>
+      </form>
+      <div id="lookup-result" class="lookup-result" hidden></div>
+    </section>
+  </div>
+
+  <div id="zoom-layer" class="zoom-layer" hidden>
+    <div class="zoom-bar">
+      <span id="zoom-caption">放大檢視</span>
+      <button type="button" class="btn btn-ghost" id="zoom-close">關閉</button>
+    </div>
+    <div class="zoom-stage" id="zoom-stage">
+      <img id="zoom-image" alt="DM 放大頁">
+    </div>
+  </div>
+
+  <template id="row-template">
+    <article class="order-row">
+      <div class="row-top">
+        <span class="row-index">品項</span>
+        <button type="button" class="btn-remove" aria-label="刪除此列">刪除</button>
+      </div>
+      <label class="field combo-field">
+        <span>代號 / 款式</span>
+        <input class="code-input" type="search" enterkeyhint="search" placeholder="輸入代號或品名搜尋" autocomplete="off">
+        <input class="code-value" type="hidden">
+        <ul class="combo-list" hidden></ul>
+      </label>
+      <div class="autofill">
+        <p><span>類別</span><strong class="auto-category">—</strong></p>
+        <p><span>款式</span><strong class="auto-name">尚未選擇</strong></p>
+        <p><span>單價</span><strong class="auto-price">—</strong></p>
+      </div>
+      <p class="auto-note" hidden></p>
+      <div class="row-grid">
+        <label class="field power-field">
+          <span>度數</span>
+          <select class="power-select"></select>
+          <input class="power-custom" type="text" maxlength="40" placeholder="自填度數，例如 -350 或散光" hidden>
+        </label>
+        <label class="field qty-field">
+          <span>數量</span>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-step="-1" aria-label="減少數量">−</button>
+            <input class="qty-input" type="number" min="1" max="99" value="1" inputmode="numeric">
+            <button type="button" class="step-btn" data-step="1" aria-label="增加數量">＋</button>
+          </div>
+        </label>
+      </div>
+      <p class="row-subtotal">小計 <strong>$0</strong></p>
+    </article>
+  </template>
+
+  <script src="config.js"></script>
+  <script src="demo-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
