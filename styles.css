@@ -174,23 +174,55 @@ h1 {
 .dm-page-indicator { font-size: 12px; color: var(--muted); }
 .text-link { color: var(--teal); font-size: 13px; font-weight: 700; }
 
+.dm-zoom-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.dm-zoom-btn {
+  min-width: 40px;
+  padding: 6px 10px;
+  font-size: 18px;
+  line-height: 1;
+}
+.dm-zoom-label {
+  min-width: 52px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+
 .dm-scroll {
   flex: 1;
   min-height: 0;
   overflow: auto;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   background: #ece4d6;
-  touch-action: pan-x pan-y pinch-zoom;
+  touch-action: pan-x pan-y;
 }
 
-.dm-pages { padding: 8px; }
+.dm-pages {
+  padding: 8px;
+  width: 100%;
+  min-width: 100%;
+}
 .dm-pages img {
   width: 100%;
+  max-width: none;
   height: auto;
   margin: 0 0 8px;
   background: #fff;
   box-shadow: var(--shadow);
   cursor: zoom-in;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .dm-fallback, .dm-fallback iframe {
@@ -430,10 +462,12 @@ body.dm-expanded .dm-pane {
 .zoom-stage {
   flex: 1;
   overflow: auto;
-  touch-action: pan-x pan-y pinch-zoom;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
 }
 .zoom-stage img {
   width: 100%;
+  max-width: none;
   transform-origin: 0 0;
 }
 

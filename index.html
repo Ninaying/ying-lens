@@ -44,6 +44,12 @@
               <button type="button" class="btn btn-ghost" id="dm-toggle">展開 DM</button>
             </div>
           </div>
+          <div class="dm-zoom-controls" role="group" aria-label="DM 縮放">
+            <button type="button" class="btn btn-ghost dm-zoom-btn" id="dm-zoom-out" aria-label="縮小 DM">－</button>
+            <span id="dm-zoom-label" class="dm-zoom-label">100%</span>
+            <button type="button" class="btn btn-ghost dm-zoom-btn" id="dm-zoom-in" aria-label="放大 DM">＋</button>
+            <button type="button" class="btn btn-ghost" id="dm-zoom-reset">重設</button>
+          </div>
           <div class="dm-scroll" id="dm-scroll">
             <div id="dm-pages" class="dm-pages"></div>
             <div id="dm-fallback" class="dm-fallback" hidden>
@@ -51,7 +57,7 @@
             </div>
             <p id="dm-empty" class="dm-empty" hidden>本期尚未提供 DM。</p>
           </div>
-          <p class="dm-hint">上下滑動看各頁，點一下可放大，雙指可縮放。</p>
+          <p class="dm-hint">雙指縮放或雙擊放大，放大後可上下左右滑動看細節。</p>
         </section>
 
         <section class="form-pane" id="form-pane" aria-label="訂購表單">
